@@ -1,0 +1,42 @@
+name: women_safety_app
+description: AI-based women safety application
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase (COMPATIBLE SET)
+  firebase_core: ^4.10.0
+  firebase_auth: ^6.5.2
+  cloud_firestore: ^6.5.0
+
+  # Permissions & Location
+  permission_handler: ^11.3.0
+  geolocator: ^11.0.0
+  speech_to_text: ^7.0.0
+
+  # UI
+  google_fonts: ^6.2.1
+  url_launcher: ^6.3.2
+  flutter_phone_direct_caller: ^2.2.1
+  provider: ^6.1.2
+  flutter_map: ^8.3.0
+  latlong2: ^0.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/logo.png
+    - assets/images/women_safety_bg.jpeg

@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper: Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Check if the user is an admin
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Rules for 'users' collection
+    match /users/{userId} {
+      // Users can only read/write their own profiles
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Rules for 'admins' collection
+    match /admins/{adminId} {
+      // Admins can read their own profiles, or check others if they are admin
+      allow read: if isAuthenticated() && (request.auth.uid == adminId || isAdmin());
+      // Admins can create/write their own profiles
+      allow write: if isAuthenticated() && request.auth.uid == adminId;
+    }
+
+    // Rules for 'emergency_contacts' root collection
+    match /emergency_contacts/{contactId} {
+      // Users can only view their own saved contacts
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // Users can only create contacts under their own user ID
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      
+      // Users can only edit or delete their own contacts
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for 'sos_alerts' root collection
+    match /sos_alerts/{alertId} {
+      // Any authenticated user can trigger/create an SOS alert under their own user ID
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      
+      // Authorized/authenticated users (either the sender or an admin) can read SOS alerts
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Allow resolving status updates (either the sender or an admin)
+      allow update: if isAuthenticated() && (
+        (resource.data.userId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+        isAdmin()
+      );
+      
+      // Prevent deleting alerts for audit log and history preservation
+      allow delete: if false;
+    }
+
+    // Rules for 'live_locations' root collection
+    match /live_locations/{userId} {
+      // Users can write/update their own live location
+      allow create, update: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      
+      // Users can read their own, and admins can read any live locations
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Allow user or admin to delete/cleanup live location tracking docs
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}
